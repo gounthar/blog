@@ -19,11 +19,11 @@ tags:
 series: ["Above This Line"]
 toc: true
 description: 'Floor -1 of the Above This Line series: reading a TPM event log before and after changing a single firmware setting, with a control boot in between, to see exactly what the camera recorded.'
-excerpt: 'I swapped two boot entries in my Intel NUC''s firmware and asked the TPM what it saw. Place your bets: how many lines of the event log move?'
+excerpt: 'I swapped two boot entries in my ASUS NUC''s firmware and asked the TPM what it saw. Place your bets: how many lines of the event log move?'
 image: assets/images/2026/12/02/00-header-security-camera.jpg
 featured: false
 hidden: false
-draft: true
+draft: false
 ---
 
 .Above This Line: the lift directory
@@ -43,21 +43,21 @@ _Photo: a wall-mounted CCTV camera, by link:++https://commons.wikimedia.org/wiki
 
 == The bouncer and the camera
 
-At Cloud Nord I link:https://www.youtube.com/watch?v=AqQ8B2DxZMI&t=2068s[explained the difference] with a nightclub. Secure Boot is the bouncer. « Tu as des baskets, tu rentres pas. » _You're wearing sneakers, you're not getting in._ It decides at the door, and it doesn't keep a list of who came in.
+At Cloud Nord I link:https://www.youtube.com/watch?v=AqQ8B2DxZMI&t=2068s[explained the difference] with a nightclub. link:https://en.wikipedia.org/wiki/UEFI#Secure_Boot[Secure Boot] is the bouncer. « Tu as des baskets, tu rentres pas. » _You're wearing sneakers, you're not getting in._ It decides at the door, and it doesn't keep a list of who came in.
 
-Measured boot is the security camera. It doesn't stop anyone. It films. Each stage of the boot is measured (hashed) and extended into the TPM's Platform Configuration Registers, the PCRs, and the firmware keeps an event log of what it measured, in order. Change something before the OS starts, and the footage changes.
+Measured boot is the security camera. It doesn't stop anyone. It films. Each stage of the boot is measured (hashed) and extended into the link:https://en.wikipedia.org/wiki/Trusted_Platform_Module[TPM]'s Platform Configuration Registers, the PCRs, and the firmware keeps an link:https://docs.kernel.org/security/tpm/tpm_event_log.html[event log] of what it measured, in order. Change something before the OS starts, and the footage changes.
 
 What the bouncer can't do is tell you that something changed when everything was still properly signed. So I built a little experiment around that: a change the bouncer would wave through without blinking. Would the camera catch it?
 
 == The setup: a live system, because the hypervisor doesn't show me the TPM
 
-The machine is my Intel NUC, the same one from link:/2026/11/05/above-this-line-a-lift-ride-under-your-hypervisor/[the lift ride], with Boot Guard enabled, a TPM 2.0, and a hypervisor installed on its disk. First surprise (and first detour): the hypervisor's control domain doesn't expose the event log at all. There's no `/sys/kernel/security/tpm0` in there. The camera is recording, but that room has no screen.
+The machine is my ASUS NUC, the same one from link:/2026/11/05/above-this-line-a-lift-ride-under-your-hypervisor/[the lift ride], with link:https://en.wikipedia.org/wiki/Intel_vPro#Intel_Boot_Guard[Boot Guard] enabled, a TPM 2.0, and a hypervisor installed on its disk. First surprise (and first detour): the hypervisor's link:https://wiki.xenproject.org/wiki/Dom0[control domain] doesn't expose the event log at all. There's no `/sys/kernel/security/tpm0` in there. The camera is recording, but that room has no screen.
 
-So I booted a live Linux instead, link:https://grml.org/[GRML] (a small Debian-based live system built for this kind of rescue and inspection job, and a lovely one). I did all of it remotely, through an IP KVM that can mount an ISO as a virtual CD. (If you'd like an open source one, link:https://pikvm.org[PiKVM] exists.)
+So I booted a live Linux instead, link:https://grml.org/[GRML] (a small Debian-based live system built for this kind of rescue and inspection job, and a lovely one). I did all of it remotely, through an link:https://en.wikipedia.org/wiki/KVM_switch[IP KVM] that can mount an ISO as a virtual CD. (If you'd like an open source one, link:https://pikvm.org[PiKVM] exists.)
 
 Nice detail I didn't plan for: when the virtual CD appeared, the firmware created a boot entry for it by itself, `Boot0008`, and put it first in the boot order. Nobody asked it to. Firmware has opinions.
 
-Before anything else, I asked fwupd how this box scores. It came back as `HSI:3!`. Every check in HSI-1 to HSI-3 passes, Boot Guard enabled with its key fused included. HSI-4 fails only on hardware disk encryption. And the `!` is fwupd's runtime suffix: it flags runtime issues, here among others that Secure Boot is disabled. A decently locked box, then. The kind where you'd assume nothing can move without you knowing.
+Before anything else, I asked fwupd how this box scores. It came back as `HSI:3!`. Every check in link:https://fwupd.github.io/libfwupdplugin/hsi.html[HSI-1 to HSI-3] passes, Boot Guard enabled with its key fused included. HSI-4 fails only on hardware disk encryption. And the `!` is fwupd's runtime suffix: it flags runtime issues, including that Secure Boot is disabled. A decently locked box, then. The kind where you'd assume nothing can move without you knowing.
 
 == What a capture is
 
@@ -150,7 +150,7 @@ So if you bet "one", you win. If you bet "more than one", you win too. Everybody
 
 And the PCRs? PCR1, the register that collects these boot variables, went from `0xF584...6EC0` to `0x02FC...0DF6`. PCR0 and PCR7 stayed exactly as they were in the baseline and the control.
 
-One more PCR moved, and I'll be honest about it. PCR10 changed in this third capture (`0x83D9...932B` to `0x5D38...925A`), while it had matched in the control. PCR10 belongs to the operating system, by convention to Linux's IMA, not to the firmware. I haven't established why it moved here. So I'm telling you it moved, and not pretending to know more.
+One more PCR moved, and I'll be honest about it. PCR10 changed in this third capture (`0x83D9...932B` to `0x5D38...925A`), while it had matched in the control. PCR10 belongs to the operating system, by convention to Linux's link:https://ima-doc.readthedocs.io/en/latest/[IMA], not to the firmware. I haven't established why it moved here. So I'm telling you it moved, and not pretending to know more.
 
 Afterwards I put the original order back, detached the virtual CD, and rebooted into the hypervisor. Leave the lab as you found it.
 
@@ -160,7 +160,7 @@ I didn't read a single line of this firmware's code. I can't: it's closed, and B
 
 That's what "making the red visible" means in practice. Not opening the floor. Watching it.
 
-Let's be precise, though. This is a local comparison of measured-boot logs, on one machine, by me, with a diff. It is not attestation. Attestation is the next step: a separate machine checks these measurements against a policy you set, and the machine being checked doesn't get to mark its own homework. link:https://keylime.dev/[Keylime], a CNCF project, does that: agents send TPM measurements to a verifier, and the verifier sends revocation messages when a machine leaves the trusted state. What your fleet does with those messages is up to you.
+Let's be precise, though. This is a local comparison of measured-boot logs, on one machine, by me, with a diff. It is not link:https://en.wikipedia.org/wiki/Trusted_Computing#Remote_attestation[attestation]. Attestation is the next step: a separate machine checks these measurements against a policy you set, and the machine being checked doesn't get to mark its own homework. link:https://keylime.dev/[Keylime], a CNCF sandbox project, does that: agents send TPM measurements to a verifier, and the verifier sends revocation messages when a machine leaves the trusted state. What your fleet does with those messages is up to you.
 
 And on the update side, link:https://github.com/fwupd/fwupd[fwupd] and the link:https://fwupd.org/lvfs/[LVFS] keep firmware updates on Linux boring (in the best sense of the word), which is what you want when your next update will show up in this log too.
 
