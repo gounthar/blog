@@ -2,7 +2,7 @@
 layout: post
 title: 'One setting changed, two lines moved: catching firmware changes with your TPM'
 author: Bruno Verachten
-date: 2026-11-26 10:00:00 +0100
+date: 2026-12-02 10:00:00 +0100
 categories:
 - Security
 - Infrastructure
@@ -20,7 +20,7 @@ series: ["Above This Line"]
 toc: true
 description: 'Floor -1 of the Above This Line series: reading a TPM event log before and after changing a single firmware setting, with a control boot in between, to see exactly what the camera recorded.'
 excerpt: 'I swapped two boot entries in my Intel NUC''s firmware and asked the TPM what it saw. Place your bets: how many lines of the event log move?'
-image: ""
+image: assets/images/2026/12/02/00-header-security-camera.jpg
 featured: false
 hidden: false
 draft: true
@@ -32,12 +32,14 @@ draft: true
 * *▶ -1. One setting changed, two lines moved* (you are here)
 * -2. link:/2026/11/12/the-roommate-in-the-closet-boot-a-bmc-on-your-laptop/[The roommate in the closet]
 * Monday morning. link:/2026/11/19/no-latest-for-firmware-five-verbs-for-monday-morning/[No `:latest` for firmware]
-* RISC-V. Down to the last binary (coming soon)
+* RISC-V. Down to the last binary (10 December)
 ****
 
 Previously on Above This Line: in link:/2026/11/19/no-latest-for-firmware-five-verbs-for-monday-morning/[the Monday-morning post], we went through five verbs for living with floors you can't open. The second one was _Measure_, and I promised to stop talking about it and actually do it. This is that post. One machine, one firmware setting, three boots, and a TPM that writes everything down.
 
-[TODO: header image. A small Intel NUC on a lab shelf with a USB cable running to an IP KVM, and a terminal on screen showing two lines of a diff, one red and one green.]
+image::/assets/images/2026/12/02/00-header-security-camera.jpg["A single white CCTV camera in a weatherproof housing mounted on a pale grey rough-plaster wall, with a soft diagonal shadow across the lower left"]
+
+_Photo: a wall-mounted CCTV camera, by link:++https://commons.wikimedia.org/wiki/File:Surveillance_camera_shadow_(Unsplash).jpg++[Siarhei Horbach], link:https://creativecommons.org/publicdomain/zero/1.0/[CC0 1.0], resized._
 
 == The bouncer and the camera
 
@@ -45,17 +47,17 @@ At Cloud Nord I link:https://www.youtube.com/watch?v=AqQ8B2DxZMI&t=2068s[explain
 
 Measured boot is the security camera. It doesn't stop anyone. It films. Each stage of the boot is measured (hashed) and extended into the TPM's Platform Configuration Registers, the PCRs, and the firmware keeps an event log of what it measured, in order. Change something before the OS starts, and the footage changes.
 
-What the bouncer can't do is tell you that something changed when everything was still properly signed. So I built a little experiment around exactly that. A change the bouncer would wave through without blinking. Would the camera catch it?
+What the bouncer can't do is tell you that something changed when everything was still properly signed. So I built a little experiment around that: a change the bouncer would wave through without blinking. Would the camera catch it?
 
 == The setup: a live system, because the hypervisor doesn't show me the TPM
 
 The machine is my Intel NUC, the same one from link:/2026/11/05/above-this-line-a-lift-ride-under-your-hypervisor/[the lift ride], with Boot Guard enabled, a TPM 2.0, and a hypervisor installed on its disk. First surprise (and first detour): the hypervisor's control domain doesn't expose the event log at all. There's no `/sys/kernel/security/tpm0` in there. The camera is recording, but that room has no screen.
 
-So I booted a live Linux instead, link:https://grml.org/[GRML] (a small Debian-based live system built for exactly this kind of rescue and inspection job, and a lovely one). I did all of it remotely, through an IP KVM that can mount an ISO as a virtual CD. (If you'd like an open source one, link:https://pikvm.org[PiKVM] exists.)
+So I booted a live Linux instead, link:https://grml.org/[GRML] (a small Debian-based live system built for this kind of rescue and inspection job, and a lovely one). I did all of it remotely, through an IP KVM that can mount an ISO as a virtual CD. (If you'd like an open source one, link:https://pikvm.org[PiKVM] exists.)
 
 Nice detail I didn't plan for: when the virtual CD appeared, the firmware created a boot entry for it by itself, `Boot0008`, and put it first in the boot order. Nobody asked it to. Firmware has opinions.
 
-Before anything else, I asked fwupd how this box scores. It came back as `HSI:3!`, because every check in HSI-1 to HSI-3 passes, including Boot Guard enabled with its key fused, while HSI-4 fails only on hardware disk encryption, and the `!` is fwupd's runtime suffix (it flags runtime issues, here among others that Secure Boot is disabled). A decently locked box, then. Exactly the kind where you'd assume nothing can move without you knowing.
+Before anything else, I asked fwupd how this box scores. It came back as `HSI:3!`. Every check in HSI-1 to HSI-3 passes, Boot Guard enabled with its key fused included. HSI-4 fails only on hardware disk encryption. And the `!` is fwupd's runtime suffix: it flags runtime issues, here among others that Secure Boot is disabled. A decently locked box, then. The kind where you'd assume nothing can move without you knowing.
 
 == What a capture is
 
@@ -69,7 +71,7 @@ tpm2_pcrread sha256 > pcrs.txt
 efibootmgr -v > efibootmgr.txt
 ----
 
-The raw event log, a decoded version of it, the current PCR values, and the boot entries. link:https://github.com/tpm2-software/tpm2-tools[tpm2-tools] does the heavy lifting here, and it's the reference toolbox for talking to a TPM 2.0 from Linux. The decoded YAML is very long, so I wrote a small script, `eventlog_view.py` (it's on GitHub, with the capture script: link:https://github.com/gounthar/tpm-eventlog-diff[tpm-eventlog-diff]), that prints one line per event and diffs two captures.
+The raw event log, a decoded version of it, the current PCR values, and the boot entries. link:https://github.com/tpm2-software/tpm2-tools[tpm2-tools], the reference toolbox for talking to a TPM 2.0 from Linux, does most of the work. The decoded YAML goes on and on, so I wrote a small script, `eventlog_view.py` (it's on GitHub, with the capture script: link:https://github.com/gounthar/tpm-eventlog-diff[tpm-eventlog-diff]), that prints one line per event and diffs two captures.
 
 Here's part of the baseline, the boot entries section of the log:
 
@@ -126,8 +128,6 @@ Same firmware, same keys, same bootloaders. Full disclosure: the bouncer wasn't 
 
 So, before you scroll: how many lines of the event log move? None? One? More than one?
 
-[TODO: image. Three cards on a table, labelled "0", "1" and "more", with a coin on each.]
-
 == The answer
 
 ----
@@ -142,7 +142,7 @@ $ eventlog_view.py diff avant/eventlog.yaml apres/eventlog.yaml
 
 Two things moved.
 
-The first one is the real change: `BootOrder`, event `#16`, gets a new digest, `c7d6319d02c8` becoming `50af0271d4b2`. The variable's content changed, so its hash changed. That's the one line that genuinely differs.
+The first one is the real change: `BootOrder`, event `#16`, gets a new digest, `c7d6319d02c8` becoming `50af0271d4b2`. The variable's content changed, so its hash changed. That's the one line whose content differs.
 
 The second is a consequence. `Boot0007` moves from `#19` to `#18`, with exactly the same digest, `d58d5a950f71`. The entry itself didn't change at all; only its position did, because the firmware measures boot entries in the order it will try them. Swap two of them, and they swap places in the log. (The diff reports it as `Boot0007` moving up one slot. `Boot0000` sliding down is the same move seen from the other side.)
 
@@ -160,9 +160,9 @@ I didn't read a single line of this firmware's code. I can't: it's closed, and B
 
 That's what "making the red visible" means in practice. Not opening the floor. Watching it.
 
-Let's be precise about what this is, though. This is a local comparison of measured-boot logs, on one machine, by me, with a diff. It is not attestation. Attestation is the next step: a separate machine checks these measurements against a policy you set, and the machine being checked doesn't get to mark its own homework. link:https://keylime.dev/[Keylime], a CNCF project, does exactly that: agents send TPM measurements to a verifier, and the verifier sends revocation messages when a machine leaves the trusted state. What your fleet does with those messages is up to you.
+Let's be precise, though. This is a local comparison of measured-boot logs, on one machine, by me, with a diff. It is not attestation. Attestation is the next step: a separate machine checks these measurements against a policy you set, and the machine being checked doesn't get to mark its own homework. link:https://keylime.dev/[Keylime], a CNCF project, does that: agents send TPM measurements to a verifier, and the verifier sends revocation messages when a machine leaves the trusted state. What your fleet does with those messages is up to you.
 
-And on the update side, link:https://github.com/fwupd/fwupd[fwupd] and the link:https://fwupd.org/lvfs/[LVFS] are the pair that keeps firmware updates on Linux boring, in the best sense of the word, which is exactly what you want when your next update will show up in this log too.
+And on the update side, link:https://github.com/fwupd/fwupd[fwupd] and the link:https://fwupd.org/lvfs/[LVFS] keep firmware updates on Linux boring (in the best sense of the word), which is what you want when your next update will show up in this log too.
 
 == Takeaways
 
