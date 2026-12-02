@@ -32,10 +32,10 @@ draft: false
 .Above This Line: the lift directory
 ****
 * *▶ 0. The lift ride* (you are here)
-* -1. One setting changed, two lines moved (26 November)
+* -1. link:/2026/12/02/one-setting-changed-two-lines-moved-catching-firmware-changes-with-your-tpm/[One setting changed, two lines moved]
 * -2. link:/2026/11/12/the-roommate-in-the-closet-boot-a-bmc-on-your-laptop/[The roommate in the closet]
 * Monday morning. link:/2026/11/19/no-latest-for-firmware-five-verbs-for-monday-morning/[No `:latest` for firmware]
-* RISC-V. Down to the last binary (3 December)
+* RISC-V. Down to the last binary (10 December)
 ****
 
 image::/assets/images/2026/11/05/00-header-mine-shaft.jpg["Looking straight down a square timber mine shaft, wooden frames receding floor after floor towards dark water at the bottom, a blue cable hanging down the middle"]
@@ -144,7 +144,7 @@ So I looked at a real one: an AMD EPYC Genoa belonging to a partner (not the loa
 
 No TPM fitted on that box, so fwupd's link:https://fwupd.github.io/libfwupdplugin/hsi.html[HSI scale] (built with PCs in mind) stopped it at HSI:0, on step one. Ouch. Count BIOS, BMC, network cards, disk controller and SSDs, and that's at least ten closed firmwares. « Je ne jette la pierre à personne. » _I'm not throwing stones at anyone._ Yours probably looks much the same.
 
-To be fair, I ran the same checks on my own Intel NUC: ME version 18, manufacturing mode locked, and Boot Guard fused to the board vendor's key, so only that vendor's firmware boots (on _my_ NUC, yes, that one stung). It has a TPM (the small chip that keeps track of what booted), and fwupd gives it HSI:3, a better score earned partly _because_ of those vendor locks.
+To be fair, I ran the same checks on my own ASUS NUC: ME version 18, manufacturing mode locked, and Boot Guard fused to the board vendor's key, so only that vendor's firmware boots (on _my_ NUC, yes, that one stung). It has a TPM (the small chip that keeps track of what booted), and fwupd gives it HSI:3, a better score earned partly _because_ of those vendor locks.
 
 « Plus sûr, oui. Plus ouvert, non. » _Safer, yes. More open, no._
 

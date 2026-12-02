@@ -30,10 +30,10 @@ draft: false
 .Above This Line: the lift directory
 ****
 * 0. link:/2026/11/05/above-this-line-a-lift-ride-under-your-hypervisor/[The lift ride]
-* -1. One setting changed, two lines moved (coming soon)
+* -1. link:/2026/12/02/one-setting-changed-two-lines-moved-catching-firmware-changes-with-your-tpm/[One setting changed, two lines moved]
 * -2. link:/2026/11/12/the-roommate-in-the-closet-boot-a-bmc-on-your-laptop/[The roommate in the closet]
 * *▶ Monday morning. No `:latest` for firmware* (you are here)
-* RISC-V. Down to the last binary (coming soon)
+* RISC-V. Down to the last binary (10 December)
 ****
 
 Previously on Above This Line: in link:/2026/11/05/above-this-line-a-lift-ride-under-your-hypervisor/[the lift ride], we went from the VM down to the silicon and found the bottom of the building red: closed firmware, closed processors, keys held by someone else. Then in link:/2026/11/12/the-roommate-in-the-closet-boot-a-bmc-on-your-laptop/[the roommate in the closet], we booted an open BMC on a laptop and asked it who it was. Lovely. But your production rack is still red at the bottom. So what do you actually do about it on Monday?
@@ -193,6 +193,6 @@ None of these verbs makes the management engine readable. Red stays red. But you
 
 `audit("monday") = ? · but now you'll know when it changes`
 
-Next in the series: floor -1, where I change one boot setting on a real machine and catch it on camera.
+Next in the series: link:/2026/12/02/one-setting-changed-two-lines-moved-catching-firmware-changes-with-your-tpm/[floor -1], where I change one boot setting on a real machine and catch it on camera.
 
 The link:https://www.youtube.com/watch?v=AqQ8B2DxZMI&t=2002s[talk video] (in French; the five verbs start here) and the link:https://speakerdeck.com/gounthar/100-percent-open-source-au-dessus-de-cette-ligne[slides] (sources in the appendix) are online.

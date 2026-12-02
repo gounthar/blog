@@ -29,10 +29,10 @@ draft: false
 .Above This Line: the lift directory
 ****
 * 0. link:/2026/11/05/above-this-line-a-lift-ride-under-your-hypervisor/[The lift ride]
-* -1. One setting changed, two lines moved (coming soon)
+* -1. link:/2026/12/02/one-setting-changed-two-lines-moved-catching-firmware-changes-with-your-tpm/[One setting changed, two lines moved]
 * *▶ -2. The roommate in the closet* (you are here)
 * Monday morning. link:/2026/11/19/no-latest-for-firmware-five-verbs-for-monday-morning/[No `:latest` for firmware]
-* RISC-V. Down to the last binary (coming soon)
+* RISC-V. Down to the last binary (10 December)
 ****
 
 Previously on Above This Line: in link:/2026/11/05/above-this-line-a-lift-ride-under-your-hypervisor/[the lift ride], we took the lift from the VM down to the silicon, calling an imaginary `audit()` on every floor. Floor -2 came out orange: closed by default, but with an open door. This post walks through that door, on a laptop, with nothing to break.
