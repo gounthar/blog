@@ -487,8 +487,14 @@ def run_ci(api_key: str, dry_run: bool, draft_mode: bool) -> None:
 
     print(f"Processing {len(changed)} changed post(s)...\n")
     ok = 0
+    skipped = 0
     for filepath in changed:
         stem = filepath.stem
+        fm, _ = parse_frontmatter(filepath.read_text(encoding="utf-8"))
+        if fm.get("draft") is True:
+            print(f"→ {filepath.name} (draft, skipped)")
+            skipped += 1
+            continue
         article_id = ids.get(stem)
         action = "update" if article_id else "publish"
         print(f"→ {filepath.name} ({action})")
@@ -500,12 +506,12 @@ def run_ci(api_key: str, dry_run: bool, draft_mode: bool) -> None:
         except Exception as e:
             print(f"  FAILED: {e}")
 
-    print(f"\nDone. {ok}/{len(changed)} post(s) processed.")
+    print(f"\nDone. {ok}/{len(changed) - skipped} post(s) processed, {skipped} draft(s) skipped.")
     if not dry_run:
         save_ids(ids)
         print(f"ID map saved to {DEVTO_IDS_FILE.name}")
         print("Review at: https://dev.to/dashboard")
-    if ok < len(changed):
+    if ok < len(changed) - skipped:
         sys.exit(1)
 
 
