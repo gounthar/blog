@@ -1,0 +1,194 @@
+---
+layout: post
+title: "Ephemeral Jenkins agents on XCP-ng: the gap Terraform cannot fill"
+author: Bruno Verachten
+date: 2026-12-17 10:00:00 +0100
+categories:
+- Jenkins
+- XCP-ng
+- CI/CD
+tags:
+- jenkins
+- xcp-ng
+- xen-orchestra
+- terraform
+- ci
+- jenkins-plugin
+- open-source
+series: ["Ephemeral Jenkins agents on XCP-ng"]
+toc: true
+description: 'Part 1 of a series on ephemeral Jenkins agents on XCP-ng: why a Jenkins Cloud plugin rather than Terraform, and why Xen Orchestra rather than XAPI as the backend.'
+excerpt: 'A CI agent should exist for one build, and then it should be gone. Terraform describes a desired state and reconciles to it; it can''t watch a Jenkins build queue.'
+image: assets/images/2026/12/17/00-header-hand-tools.jpg
+featured: false
+hidden: false
+draft: true
+---
+
+They say that when your only tool is a hammer, everything looks like a nail. For about fifteen
+years my hammer was Jenkins: I used to maintain a few of its plugins, and this year the project
+even named me its
+https://www.jenkins.io/blog/2026/05/26/jenkins-community-award-winners/[Most Valuable Advocate].
+(Turns out talking about your hammer a lot counts as advocacy.)
+These days I carry XCP-ng pliers instead, and everything looks like something to wire into XCP-ng:
+a backup tool (https://github.com/gounthar/plakar-xcpng[Plakar]), JetBrains IDEs (three plugins:
+https://github.com/gounthar/xcpng-toolbox-plugin[Toolbox],
+https://github.com/gounthar/xcpng-gateway-plugin[Gateway] and
+https://github.com/gounthar/xcpng-intellij-plugin[in-IDE]), and now, inevitably, the old hammer
+itself. (Wiring a hammer to a pair of pliers. I know. Stay with me.) Before reaching for the
+pliers, though, I checked whether there was already a tool for the job. It happens. Rarely, but
+it happens.
+
+image::/assets/images/2026/12/17/00-header-hand-tools.jpg["A full set of hand tools laid out in neat rows on a white surface: a yellow-and-black claw hammer, several pairs of pliers, a row of spanners, a spirit level, screwdrivers, clamps and trays of drill and screwdriver bits"]
+
+_Photo: a hand-tool set, by link:++https://commons.wikimedia.org/wiki/File:Hand-tool_set_with_bits_and_accessories_arranged_on_a_white_surface..jpg++[Wilfredo Rodríguez (Wilfredor)], link:https://creativecommons.org/publicdomain/zero/1.0/[CC0 1.0], resized._
+
+== The gap
+
+If you run XCP-ng and want to provision VMs from code, you already have a good answer: the
+https://registry.terraform.io/providers/vatesfr/xenorchestra/latest[Xen Orchestra Terraform provider].
+It's maintained (v0.42.0 came out on 27 November), and for VMs that should live for weeks, it's
+the right tool.
+
+So the toolbox wasn't empty. Why write anything else?
+
+Because a CI https://www.jenkins.io/doc/book/using/using-agents/[agent] isn't that kind of VM. It should exist for one build, and then it should be
+gone. (Think mayfly, not houseplant.) https://developer.hashicorp.com/terraform/intro[Terraform] describes a desired state and reconciles to it; it
+can't watch a Jenkins build queue, start agents when jobs pile up, and take them back to zero when
+the queue drains. That loop, from queue depth to running VMs and back, is what a Jenkins `Cloud`
+plugin does. https://en.wikipedia.org/wiki/Proxmox_Virtual_Environment[Proxmox] has two of those in the https://plugins.jenkins.io/[Jenkins update centre]. XCP-ng and https://xenproject.org/[Xen] have none: out
+of 2,139 plugins, the only `xcp` match is a Documentum plugin last released in 2016. (I got
+excited for about one second.)
+
+So I wrote one, the https://github.com/gounthar/xcpng-cloud-plugin[XCP-ng cloud plugin]. Let me
+be clear about what it is, though: it's not in the update centre, you install the `.hpi` from the
+GitHub release, and its own README calls it a working proof of concept, not a supported plugin.
+(Homemade pliers, in other words. No warranty sticker on the handle.)
+It's also a personal project, not a Vates product, and the Jenkins project doesn't endorse it
+either. Still, we eat our own https://en.wikipedia.org/wiki/Eating_your_own_dog_food[dog food]: a colleague has been running it, and running it a lot,
+for several months now. (Better you read all that here than find it out on your own controller.)
+This series is about what building it taught me. This first part covers two decisions: a plugin
+rather than Terraform, and Xen Orchestra rather than https://xapi-project.github.io/[XAPI] as the thing the plugin talks to.
+
+== What a Cloud plugin does
+
+.The life of one agent.
+image::/assets/images/2026/12/17/01-agent-life.svg["A sequence diagram with three columns: the Jenkins controller, the Xen Orchestra REST API, and the clone VM. A build is queued with a label and no agent can take it. Jenkins asks Xen Orchestra to create a VM by cloning the golden image; the clone exists but is not started. Jenkins then writes the seed into the VM's xenStoreData and asks Xen Orchestra to start it. The clone boots, and the agent inside reads the seed and dials back to the controller. The controller gives it exactly one build, on its single executor. When the build finishes, Jenkins asks Xen Orchestra to delete the VM, which is destroyed along with its disks."]
+
+Right, enough about my toolbox. What does this thing actually do all day?
+
+A build enters the queue with a https://www.jenkins.io/doc/book/glossary/#label[label]. Nothing can take it, so the plugin clones a golden image
+(a template made from an installed VM; the last section explains why that distinction cost me
+nine minutes),
+writes a seed into the clone, and starts it. The agent inside dials back to the controller (part 2
+explains why that direction matters), runs exactly one build, and the VM is destroyed along with
+its disks. (Short life. Useful life, though.)
+
+One build, one VM.
+
+Two rules surprise people, and the README states both. An agent has exactly one https://www.jenkins.io/doc/book/glossary/#executor[executor], and
+that's not configurable: the VM is destroyed after its build, so a second build running beside the
+first would be destroyed under it (a rather abrupt way for a build to end). And a build with no
+label is never routed here. Why so strict? A single-use VM taken by a random unlabelled job is a VM
+gone. (First come, first destroyed.)
+
+== Why the clone has to be fast
+
+That loop clones a VM for every build, so the clone sits in the critical path of every single job.
+A slow clone means every build starts with a coffee break. (Some of you would call that a feature.)
+
+So how much does a clone actually cost? I measured it today on one host of the lab pool (hardware
+at the low end of what runs XCP-ng, so read the absolute times as this
+host's, not as a benchmark), cloning the 3 GiB
+golden image three times each way, back to back, on that host's local storage, a file-based `ext`
+https://docs.xcp-ng.org/storage/[storage repository]:
+
+[cols="2,1,1",options="header"]
+|===
+| | time to completion | space used at clone time
+| `VM.clone` (https://en.wikipedia.org/wiki/Copy-on-write[copy-on-write]) | 0.57 to 0.58 s | 0 MiB
+| `VM.copy` (full copy) | 36 to 55 s | 3,078 MiB
+| Xen Orchestra `create_vm`, `clone: true` | 1.01 to 1.04 s | 0 MiB
+|===
+
+Half a second against the better part of a minute. That's the difference between blinking and
+looking for your glasses. (Mine are usually on my head.)
+
+In July, on the same kind of setup, the same comparison gave 0.56 s against 49.59 s, so the clone
+hasn't moved. The copy, on the other hand, has a wide spread, and a single July figure made it
+look more precise than it is (that's what one data point gets you).
+
+Before anyone screenshots that table: three caveats, and I mean all three. This is a _file-based_ SR, which is thin-provisioned. An
+https://en.wikipedia.org/wiki/Logical_Volume_Manager_%28Linux%29[LVM]-based one is thick-provisioned, so a clone takes up
+the full size of its disk and the "0 MiB" column doesn't hold there; I haven't measured whether
+the half second does. "0 MiB" is the cost at clone time only; the delta grows as the build writes, so the
+honest phrase is near-zero provisioning cost (however tempting that zero in the table looks). And
+the Xen Orchestra line is an HTTP round trip from my LAN, so about 0.4 s of it is Xen Orchestra and
+the network, not storage.
+
+== First XAPI, then Xen Orchestra
+
+The first version spoke XAPI directly, over https://www.jsonrpc.org/specification[JSON-RPC]. There was no maintained Java SDK to lean on:
+the last Java binding on https://central.sonatype.com/[Maven Central] dates from 2019, and its upstream repository,
+`xapi-project/xen-api-sdk`, was archived in February 2025. Hand-written JSON-RPC worked fine.
+What it cost was one async-and-poll loop per verb, written and debugged by me, and that's what
+opened https://github.com/gounthar/xcpng-cloud-plugin/issues/89[#89]. (Every verb. By hand. I was
+basically forging my own nails, one at a time.)
+
+So what does Xen Orchestra's REST API change? It gives all of that in one shape: an action can be
+called with `?sync=true`, or answers 202 with a task to https://en.wikipedia.org/wiki/Push_technology#Long_polling[long-poll] (DELETE is the exception, below).
+The https://wiki.xenproject.org/wiki/XenStore[xenstore] seed and its per-key delete end in the same XAPI calls the plugin made by hand. And
+destroy does something I'd learned the hard way in July: `VM.destroy` leaves the disks behind and
+drops the https://xapi-project.github.io/xen-api/classes/vbd.html[VBDs] on its way out, so you have to note the https://xapi-project.github.io/xen-api/classes/vdi.html[VDIs] _before_ destroying, or you can no
+longer find them. (Orphaned disks: the odd socks of virtualization.) Xen Orchestra captures the
+disks first and then destroys.
+
+That trap became theirs to handle instead of mine. I'm not proud. I'm relieved.
+
+Was it free? No, and #89 says so in as many words. A pool without Xen Orchestra is no longer
+supported. The floor is Xen Orchestra 6.5.0 (28 May 2026), the release where `+PATCH /vms/{id}+`
+shipped. The owner marker the plugin puts on its clones had to become a tag, because the REST
+model of a VM has no `other_config`. `+DELETE /vms/{id}+` has no async form at all. And one of our
+own bugs, a destroy that trusts a power state we had seen lie, turned out to exist in Xen
+Orchestra's destroy too, so the migration moved it into code we don't own instead of fixing it.
+(Same bug, new address.)
+
+Since 2.0.0 (21 October), Xen Orchestra is the only backend.
+
+== The route I said did not exist
+
+Gather round, this one's at my expense.
+
+On 6 September I wrote on #89 that the REST API could not create a VM from a template. I had run
+three probes, and they were accurate: the VM clone action refused a template with a 404, the same
+call on a real VM answered 201, and the template resource had no actions at all. Then I wrote the
+sentence that went one step further: clone was "the only VM-creation route in the entire spec". On
+the strength of that, I posted a decision to move the plugin to the JSON-RPC API instead.
+
+In writing. On the issue. With a straight face.
+
+Thirty-one minutes later I posted the correction. (That's how long my certainty lasted.) The route
+was in the spec file I had already downloaded, hanging off pools rather than VMs:
+`+POST /pools/{id}/actions/create_vm+`. (On my own disk, the whole time. Like the glasses.) And it
+had its own trap. Pass the template as `+"{pool}/{template}"+` and it answers 404 `no such object`.
+Pass the bare template uuid and it answers 201. That failure looks exactly like a missing
+capability.
+
+I'd checked the hammer and declared the toolbox empty.
+
+The control I ran was a good one. It answered the question "does clone work on a template?". It
+never asked "is clone the only way?", and that was the claim I published.
+
+== Two kinds of template
+
+One more word before part 2, because it cost me nine minutes of a timeout in July. "Template"
+means two different things on XCP-ng. The forty or so templates that ship with it are recipes: a
+disk size, boot parameters, no operating system. (Order a cake, receive the recipe.) A golden
+image is a template made _from_ an installed VM, with a disk that boots. Clone the first kind and
+what do you get? A VM that has nothing to boot, and you wait for it anyway. I waited the full nine
+minutes (every one of them).
+
+Not my finest timeout.
+
+The plugin clones the second kind. What has to be inside that golden image, and what only gets
+decided at the first boot of each clone, is part 2.
