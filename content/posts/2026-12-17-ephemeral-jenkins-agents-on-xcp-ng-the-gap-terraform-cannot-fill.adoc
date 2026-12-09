@@ -19,7 +19,7 @@ series: ["Ephemeral Jenkins agents on XCP-ng"]
 toc: true
 description: 'Part 1 of a series on ephemeral Jenkins agents on XCP-ng: why a Jenkins Cloud plugin rather than Terraform, and why Xen Orchestra rather than XAPI as the backend.'
 excerpt: 'A CI agent should exist for one build, and then it should be gone. Terraform describes a desired state and reconciles to it; it can''t watch a Jenkins build queue.'
-image: ""
+image: assets/images/2026/12/17/00-header-hand-tools.jpg
 featured: false
 hidden: false
 draft: true
@@ -38,6 +38,10 @@ https://github.com/gounthar/xcpng-intellij-plugin[in-IDE]), and now, inevitably,
 itself. (Wiring a hammer to a pair of pliers. I know. Stay with me.) Before reaching for the
 pliers, though, I checked whether there was already a tool for the job. It happens. Rarely, but
 it happens.
+
+image::/assets/images/2026/12/17/00-header-hand-tools.jpg["A full set of hand tools laid out in neat rows on a white surface: a yellow-and-black claw hammer, several pairs of pliers, a row of spanners, a spirit level, screwdrivers, clamps and trays of drill and screwdriver bits"]
+
+_Photo: a hand-tool set, by link:++https://commons.wikimedia.org/wiki/File:Hand-tool_set_with_bits_and_accessories_arranged_on_a_white_surface..jpg++[Wilfredo Rodríguez (Wilfredor)], link:https://creativecommons.org/publicdomain/zero/1.0/[CC0 1.0], resized._
 
 == The gap
 
