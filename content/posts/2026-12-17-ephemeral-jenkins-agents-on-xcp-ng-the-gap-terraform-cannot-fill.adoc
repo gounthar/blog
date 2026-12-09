@@ -48,11 +48,11 @@ the right tool.
 
 So the toolbox wasn't empty. Why write anything else?
 
-Because a CI agent isn't that kind of VM. It should exist for one build, and then it should be
-gone. (Think mayfly, not houseplant.) Terraform describes a desired state and reconciles to it; it
+Because a CI https://www.jenkins.io/doc/book/using/using-agents/[agent] isn't that kind of VM. It should exist for one build, and then it should be
+gone. (Think mayfly, not houseplant.) https://developer.hashicorp.com/terraform/intro[Terraform] describes a desired state and reconciles to it; it
 can't watch a Jenkins build queue, start agents when jobs pile up, and take them back to zero when
 the queue drains. That loop, from queue depth to running VMs and back, is what a Jenkins `Cloud`
-plugin does. Proxmox has two of those in the Jenkins update centre. XCP-ng and Xen have none: out
+plugin does. https://en.wikipedia.org/wiki/Proxmox_Virtual_Environment[Proxmox] has two of those in the https://plugins.jenkins.io/[Jenkins update centre]. XCP-ng and https://xenproject.org/[Xen] have none: out
 of 2,139 plugins, the only `xcp` match is a Documentum plugin last released in 2016. (I got
 excited for about one second.)
 
@@ -61,10 +61,10 @@ be clear about what it is, though: it's not in the update centre, you install th
 GitHub release, and its own README calls it a working proof of concept, not a supported plugin.
 (Homemade pliers, in other words. No warranty sticker on the handle.)
 It's also a personal project, not a Vates product, and the Jenkins project doesn't endorse it
-either. Still, we eat our own dog food: a colleague has been running it, and running it a lot,
+either. Still, we eat our own https://en.wikipedia.org/wiki/Eating_your_own_dog_food[dog food]: a colleague has been running it, and running it a lot,
 for several months now. (Better you read all that here than find it out on your own controller.)
 This series is about what building it taught me. This first part covers two decisions: a plugin
-rather than Terraform, and Xen Orchestra rather than XAPI as the thing the plugin talks to.
+rather than Terraform, and Xen Orchestra rather than https://xapi-project.github.io/[XAPI] as the thing the plugin talks to.
 
 == What a Cloud plugin does
 
@@ -73,14 +73,16 @@ image::/assets/images/2026/12/17/01-agent-life.svg["A sequence diagram with thre
 
 Right, enough about my toolbox. What does this thing actually do all day?
 
-A build enters the queue with a label. Nothing can take it, so the plugin clones a golden image,
+A build enters the queue with a https://www.jenkins.io/doc/book/glossary/#label[label]. Nothing can take it, so the plugin clones a golden image
+(a template made from an installed VM; the last section explains why that distinction cost me
+nine minutes),
 writes a seed into the clone, and starts it. The agent inside dials back to the controller (part 2
 explains why that direction matters), runs exactly one build, and the VM is destroyed along with
 its disks. (Short life. Useful life, though.)
 
 One build, one VM.
 
-Two rules surprise people, and the README states both. An agent has exactly one executor, and
+Two rules surprise people, and the README states both. An agent has exactly one https://www.jenkins.io/doc/book/glossary/#executor[executor], and
 that's not configurable: the VM is destroyed after its build, so a second build running beside the
 first would be destroyed under it (a rather abrupt way for a build to end). And a build with no
 label is never routed here. Why so strict? A single-use VM taken by a random unlabelled job is a VM
@@ -94,12 +96,12 @@ A slow clone means every build starts with a coffee break. (Some of you would ca
 So how much does a clone actually cost? I measured it today on one host of the lab pool (hardware
 at the low end of what runs XCP-ng, so read the absolute times as a floor), cloning the 3 GiB
 golden image three times each way, back to back, on that host's local storage, a file-based `ext`
-storage repository:
+https://docs.xcp-ng.org/storage/[storage repository]:
 
 [cols="2,1,1",options="header"]
 |===
 | | time to completion | space used at clone time
-| `VM.clone` (copy-on-write) | 0.57 to 0.58 s | 0 MiB
+| `VM.clone` (https://en.wikipedia.org/wiki/Copy-on-write[copy-on-write]) | 0.57 to 0.58 s | 0 MiB
 | `VM.copy` (full copy) | 36 to 55 s | 3,078 MiB
 | Xen Orchestra `create_vm`, `clone: true` | 1.01 to 1.04 s | 0 MiB
 |===
@@ -112,7 +114,7 @@ hasn't moved. The copy, on the other hand, has a wide spread, and a single July 
 look more precise than it is (that's what one data point gets you).
 
 Before anyone screenshots that table: three caveats, and I mean all three. This is a
-_file-based_ SR: on an LVM-based one, `VM.clone` doesn't get copy-on-write, and the half second
+_file-based_ SR: on an https://en.wikipedia.org/wiki/Logical_Volume_Manager_%28Linux%29[LVM]-based one, `VM.clone` doesn't get copy-on-write, and the half second
 doesn't hold. "0 MiB" is the cost at clone time only; the delta grows as the build writes, so the
 honest phrase is near-zero provisioning cost (however tempting that zero in the table looks). And
 the Xen Orchestra line is an HTTP round trip from my LAN, so about 0.4 s of it is Xen Orchestra and
@@ -120,18 +122,18 @@ the network, not storage.
 
 == First XAPI, then Xen Orchestra
 
-The first version spoke XAPI directly, over JSON-RPC. There was no maintained Java SDK to lean on:
-the last Java binding on Maven Central dates from 2019, and its upstream repository,
+The first version spoke XAPI directly, over https://www.jsonrpc.org/specification[JSON-RPC]. There was no maintained Java SDK to lean on:
+the last Java binding on https://central.sonatype.com/[Maven Central] dates from 2019, and its upstream repository,
 `xapi-project/xen-api-sdk`, was archived in February 2025. Hand-written JSON-RPC worked fine.
 What it cost was one async-and-poll loop per verb, written and debugged by me, and that's what
 opened https://github.com/gounthar/xcpng-cloud-plugin/issues/89[#89]. (Every verb. By hand. I was
 basically forging my own nails, one at a time.)
 
 So what does Xen Orchestra's REST API change? It gives all of that in one shape: an action can be
-called with `?sync=true`, or answers 202 with a task to long-poll (DELETE is the exception, below).
-The xenstore seed and its per-key delete end in the same XAPI calls the plugin made by hand. And
+called with `?sync=true`, or answers 202 with a task to https://en.wikipedia.org/wiki/Push_technology#Long_polling[long-poll] (DELETE is the exception, below).
+The https://wiki.xenproject.org/wiki/XenStore[xenstore] seed and its per-key delete end in the same XAPI calls the plugin made by hand. And
 destroy does something I'd learned the hard way in July: `VM.destroy` leaves the disks behind and
-drops the VBDs on its way out, so you have to note the VDIs _before_ destroying, or you can no
+drops the https://xapi-project.github.io/xen-api/classes/vbd.html[VBDs] on its way out, so you have to note the https://xapi-project.github.io/xen-api/classes/vdi.html[VDIs] _before_ destroying, or you can no
 longer find them. (Orphaned disks: the odd socks of virtualization.) Xen Orchestra captures the
 disks first and then destroys.
 
