@@ -98,7 +98,8 @@ That loop clones a VM for every build, so the clone sits in the critical path of
 A slow clone means every build starts with a coffee break. (Some of you would call that a feature.)
 
 So how much does a clone actually cost? I measured it today on one host of the lab pool (hardware
-at the low end of what runs XCP-ng, so read the absolute times as a floor), cloning the 3 GiB
+at the low end of what runs XCP-ng, so read the absolute times as this
+host's, not as a benchmark), cloning the 3 GiB
 golden image three times each way, back to back, on that host's local storage, a file-based `ext`
 https://docs.xcp-ng.org/storage/[storage repository]:
 
@@ -117,9 +118,10 @@ In July, on the same kind of setup, the same comparison gave 0.56 s against 49.5
 hasn't moved. The copy, on the other hand, has a wide spread, and a single July figure made it
 look more precise than it is (that's what one data point gets you).
 
-Before anyone screenshots that table: three caveats, and I mean all three. This is a
-_file-based_ SR: on an https://en.wikipedia.org/wiki/Logical_Volume_Manager_%28Linux%29[LVM]-based one, `VM.clone` doesn't get copy-on-write, and the half second
-doesn't hold. "0 MiB" is the cost at clone time only; the delta grows as the build writes, so the
+Before anyone screenshots that table: three caveats, and I mean all three. This is a _file-based_ SR, which is thin-provisioned. An
+https://en.wikipedia.org/wiki/Logical_Volume_Manager_%28Linux%29[LVM]-based one is thick-provisioned, so a clone takes up
+the full size of its disk and the "0 MiB" column doesn't hold there; I haven't measured whether
+the half second does. "0 MiB" is the cost at clone time only; the delta grows as the build writes, so the
 honest phrase is near-zero provisioning cost (however tempting that zero in the table looks). And
 the Xen Orchestra line is an HTTP round trip from my LAN, so about 0.4 s of it is Xen Orchestra and
 the network, not storage.
