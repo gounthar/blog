@@ -2,7 +2,7 @@
 layout: post
 title: "Down to the last binary: what's really on my Banana Pi F3"
 author: Bruno Verachten
-date: 2026-12-10 10:00:00 +0100
+date: 2026-12-15 10:00:00 +0100
 categories:
 - RISC-V
 - Security
@@ -21,7 +21,7 @@ series: ["Above This Line"]
 toc: true
 description: 'The last floor of the Above This Line series: walking the boot chain of a RISC-V board with read-only commands, and finding the one binary that nobody rebuilt.'
 excerpt: 'RISC-V is where the bottom of the stack starts to open. My most open board still had a binary on it that nobody in the room had rebuilt. Including me.'
-image: ""
+image: assets/images/2026/12/15/00-header-bananapi-f3.jpg
 featured: false
 hidden: false
 draft: true
@@ -42,7 +42,7 @@ This post is the honest version of that good news.
 
 My most open board still had a binary on it that nobody in the room had rebuilt. Including me. Especially me.
 
-[TODO: header image. Bruno's Banana Pi BPI-F3 on a desk, the SpacemiT K1 chip visible, no serial number or MAC label in frame.]
+image::/assets/images/2026/12/15/00-header-bananapi-f3.jpg["Dark close-up of a Banana Pi BPI-F3 board: a small round cooling fan held by four screws, a red power LED glowing at the top left, Ethernet and USB connectors on the right"]
 
 == Same lift, other building
 
@@ -122,7 +122,7 @@ strings /lib/firmware/esos.elf | grep -i 'rt-thread team'
 
 `file` says it's a 32-bit RISC-V ELF, not stripped. Its sha256 is `3b3ef5ba9b404c6500bfc0f7f1efc0cb7fdde818450b7beddac1c00f29898537`. It belongs to the `armbian-bsp-cli-bananapif3-current` package, and its strings say "Copyright by rt-thread team": a small real-time system, RT-Thread, running alongside Linux on the same chip.
 
-So who built it? Not my distribution. Armbian's build doesn't compile `esos.elf`; it copies a prebuilt file from its own tree, added by link:https://github.com/armbian/build/commit/432435faa8[a commit dated 2024-06-25] titled "Add boot firmware blob esos.elf". The sha256 on my board matches the file in Armbian's build tree.
+So who built it? Not my distribution. Armbian's build doesn't compile `esos.elf`; it copies a prebuilt file from its own tree, added by link:https://github.com/armbian/build/commit/432435faa8[a commit dated 2024-06-25] titled "Add boot firmware blob esos.elf". The sha256 on my board matches the file that commit added.
 
 (The binary also contains build paths from the machine it was compiled on. I'm not printing them. They identify a person, and that person did nothing wrong.)
 
@@ -154,6 +154,8 @@ And `esos.elf`?
 Byte for byte the same. Same sha256, `3b3ef5ba...8537`, same package, still running.
 
 New kernel, new bootloader, new source repository, and the one binary that didn't move is the one nobody rebuilds. And the funny part: its source exists. SpacemiT publishes it, under Apache-2.0, at link:https://gitee.com/spacemit-buildroot/esos[spacemit-buildroot/esos], and that repository holds no prebuilt binary under `bsp/spacemit`. Does that published source rebuild this exact file? I haven't tested it, so I can't tell you.
+
+One thing did move, upstream. On 27 October 2026, a week before I read my boards, Armbian merged link:https://github.com/armbian/build/pull/11035[a pull request] that updates `esos.elf` "to latest available". So the file in the build tree today has a different sha256 (it starts with `c01fe09c`), and mine will change when I install an image that carries it. But it's one prebuilt file replacing another. The binary is newer. The question is the same.
 
 Published source is not the same thing as what shipped.
 
