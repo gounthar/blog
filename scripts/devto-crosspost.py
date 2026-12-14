@@ -227,6 +227,19 @@ def fix_image_urls(text: str) -> str:
     return text
 
 
+def fix_link_urls(text: str) -> str:
+    """Point root-relative links at the blog; dev.to resolves them on dev.to.
+
+    Anchors, absolute URLs and protocol-relative links are left alone, and so
+    is everything inside a fenced code block.
+    """
+    parts = re.split(r'(^```.*?^```[^\n]*$)', text, flags=re.M | re.S)
+    for i in range(0, len(parts), 2):
+        parts[i] = re.sub(r'(\]\(<?)/(?!/)', rf'\1{BLOG_BASE_URL}/', parts[i])
+        parts[i] = re.sub(r'(href=")/(?!/)', rf'\1{BLOG_BASE_URL}/', parts[i])
+    return "".join(parts)
+
+
 def _hugo_path_char(s: str, i: int, r: str) -> bool:
     """Mirror of Hugo's isAllowedPathCharacter (common/paths/path.go)."""
     if r == " ":
@@ -354,7 +367,7 @@ def render_post(filepath: Path) -> tuple[dict, str] | None:
     except RuntimeError as e:
         print(f"  SKIP (conversion error): {filepath.name} — {e}")
         return None
-    return fm, fix_image_urls(gfm)
+    return fm, fix_link_urls(fix_image_urls(gfm))
 
 
 def process_post(

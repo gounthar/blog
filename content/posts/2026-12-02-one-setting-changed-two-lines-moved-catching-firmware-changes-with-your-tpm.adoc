@@ -32,7 +32,7 @@ draft: false
 * *▶ -1. One setting changed, two lines moved* (you are here)
 * -2. link:/2026/11/12/the-roommate-in-the-closet-boot-a-bmc-on-your-laptop/[The roommate in the closet]
 * Monday morning. link:/2026/11/19/no-latest-for-firmware-five-verbs-for-monday-morning/[No `:latest` for firmware]
-* RISC-V. Down to the last binary (10 December)
+* RISC-V. link:/2026/12/14/down-to-the-last-binary-whats-really-on-my-banana-pi-f3/[Down to the last binary]
 ****
 
 Previously on Above This Line: in link:/2026/11/19/no-latest-for-firmware-five-verbs-for-monday-morning/[the Monday-morning post], we went through five verbs for living with floors you can't open. The second one was _Measure_, and I promised to stop talking about it and actually do it. This is that post. One machine, one firmware setting, three boots, and a TPM that writes everything down.
@@ -179,4 +179,4 @@ audit("boot order swap") = ? · the code stays closed, but now I know when it ch
 
 The link:https://www.youtube.com/watch?v=AqQ8B2DxZMI&t=2101s[recorded demo from the talk] (in French, on a different lab machine) and the link:https://speakerdeck.com/gounthar/100-percent-open-source-au-dessus-de-cette-ligne[slides], sources in the appendix, are online.
 
-Next in the series: we take the same lift in another building. RISC-V, a Banana Pi F3, and the one binary on it that nobody rebuilt.
+Next in the series: we take link:/2026/12/14/down-to-the-last-binary-whats-really-on-my-banana-pi-f3/[the same lift in another building]. RISC-V, a Banana Pi F3, and the one binary on it that nobody rebuilt.
