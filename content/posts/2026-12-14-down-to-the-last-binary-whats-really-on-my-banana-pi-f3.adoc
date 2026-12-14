@@ -2,7 +2,7 @@
 layout: post
 title: "Down to the last binary: what's really on my Banana Pi F3"
 author: Bruno Verachten
-date: 2026-12-15 10:00:00 +0100
+date: 2026-12-14 18:00:00 +0100
 categories:
 - RISC-V
 - Security
@@ -21,7 +21,7 @@ series: ["Above This Line"]
 toc: true
 description: 'The last floor of the Above This Line series: walking the boot chain of a RISC-V board with read-only commands, and finding the one binary that nobody rebuilt.'
 excerpt: 'RISC-V is where the bottom of the stack starts to open. My most open board still had a binary on it that nobody in the room had rebuilt. Including me.'
-image: assets/images/2026/12/15/00-header-bananapi-f3.jpg
+image: assets/images/2026/12/14/00-header-bananapi-f3.jpg
 featured: false
 hidden: false
 draft: false
@@ -42,7 +42,7 @@ This post is the honest version of that good news.
 
 My most open board still had a binary on it that nobody in the room had rebuilt. Including me. Especially me.
 
-image::/assets/images/2026/12/15/00-header-bananapi-f3.jpg["Dark close-up of a Banana Pi BPI-F3 board: a small round cooling fan held by four screws, a red power LED glowing at the top left, Ethernet and USB connectors on the right"]
+image::/assets/images/2026/12/14/00-header-bananapi-f3.jpg["Dark close-up of a Banana Pi BPI-F3 board: a small round cooling fan held by four screws, a red power LED glowing at the top left, Ethernet and USB connectors on the right"]
 
 == Same lift, other building
 
@@ -58,7 +58,7 @@ So the caretaker is readable. What about everyone else in the building?
 
 == Walking the boot chain, read-only
 
-Everything below was read on 3 November 2026, over ssh, on two of my BPI-F3 boards running Armbian. I read both boards again on 14 December, the day before publishing, and it's a good thing I did. (More on that in a minute.) Nothing was written, flashed or rebooted. Every command is one you can run on yours. (Without sudo, even. My boards are paranoid about me, and rightly so.)
+Everything below was read on 3 November 2026, over ssh, on two of my BPI-F3 boards running Armbian. I read both boards again on 14 December, just before publishing, and it's a good thing I did. (More on that in a minute.) Nothing was written, flashed or rebooted. Every command is one you can run on yours. (Without sudo, even. My boards are paranoid about me, and rightly so.)
 
 === U-Boot: where did it come from?
 
