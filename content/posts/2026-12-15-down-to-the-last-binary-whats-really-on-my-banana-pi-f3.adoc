@@ -193,7 +193,7 @@ SiFive sells the link:https://www.sifive.com/cores/performance-p550[P550] as lic
 
 On the SpacemiT K3, which announces H, link:https://github.com/riscv/riscv-aia[AIA] and an link:https://en.wikipedia.org/wiki/Input%E2%80%93output_memory_management_unit[IOMMU], only 8 of its 16 cores have the H extension. link:https://missingno.tech[Julien Aubé] ran the commands on his K3 for me (thank you, Julien): on that one board, AIA is there and Linux sees no IOMMU.
 
-The software is following. In October, my colleagues showed Doom running on Xen on RISC-V: a prototype, and that demo was emulated, in QEMU on an x86 machine.
+The software is following. In October, my colleagues showed Doom running on Xen on RISC-V, emulated in QEMU on an x86 machine. On 1 December, it ran on real hardware: a SpacemiT K3, with Doom in a Debian guest on Xen, playable from the Xen Orchestra console. It's a proof of concept on a patched Xen, not something you can install today. But it's a real chip, and yes, it runs Doom.
 
 And without a board? Scaleway rents bare-metal RISC-V, the link:https://www.scaleway.com/en/elastic-metal-rv1/[EM-RV1]. According to link:https://www.scaleway.com/en/blog/risc-v-servers-in-the-cloud/[Scaleway's description], it boots U-Boot, OpenSBI, then Linux, with "minimal proprietary code" at the very bottom. There, the last line is a closed one. RISE's link:https://github.com/riseproject-dev/riscv-runner/blob/main/website/docs/getting-started/labels.md[GitHub runners] run on these machines by default.
 
