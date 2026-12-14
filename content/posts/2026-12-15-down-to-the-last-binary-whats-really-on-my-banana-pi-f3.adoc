@@ -24,7 +24,7 @@ excerpt: 'RISC-V is where the bottom of the stack starts to open. My most open b
 image: assets/images/2026/12/15/00-header-bananapi-f3.jpg
 featured: false
 hidden: false
-draft: true
+draft: false
 ---
 
 .Above This Line: the lift directory
@@ -46,13 +46,13 @@ image::/assets/images/2026/12/15/00-header-bananapi-f3.jpg["Dark close-up of a B
 
 == Same lift, other building
 
-On link:https://www.youtube.com/watch?v=AqQ8B2DxZMI&t=2529s[stage], I drew the RISC-V building with the same floors as the x86 one. On a RISC-V server, the spec asks for UEFI, and server data sheets list a BMC, so on paper the upper floors look just like yours. (On paper. What actually ships is another conversation.)
+On link:https://www.youtube.com/watch?v=AqQ8B2DxZMI&t=2529s[stage], I drew the RISC-V building with the same floors as the x86 one. On a RISC-V server, the spec asks for link:https://en.wikipedia.org/wiki/UEFI[UEFI], and server data sheets list a BMC, so on paper the upper floors look just like yours. (On paper. What actually ships is another conversation.)
 
-My board isn't a server, though. I've been knocking on doors for a RISC-V server for a while (no luck yet, if any vendor is reading). On a dev board like the BPI-F3, there's no UEFI and no BMC. The pieces are a first-stage loader, link:https://github.com/riscv-software-src/opensbi[OpenSBI] and U-Boot.
+My board isn't a server, though. I've been knocking on doors for a RISC-V server for a while (no luck yet, if any vendor is reading). On a dev board like the BPI-F3, there's no UEFI and no BMC. The pieces are a first-stage loader, link:https://github.com/riscv-software-src/opensbi[OpenSBI] and link:https://docs.u-boot.org/en/latest/[U-Boot].
 
-OpenSBI is the green floor of this building. It's the firmware sitting just below the OS, in M-mode, the most privileged mode on the chip, providing services to the kernel or the hypervisor. It's the open source reference implementation, BSD-2-Clause. `audit = 0`.
+OpenSBI is the green floor of this building. It's the firmware sitting just below the OS, in link:https://docs.riscv.org/reference/isa/priv/machine.html[M-mode], the most privileged mode on the chip, providing services to the kernel or the hypervisor. It's the open source reference implementation, BSD-2-Clause. `audit = 0`.
 
-Think of it as the building's caretaker. You can read the caretaker's whole job description, every line of it. But the caretaker still has keys to every flat. Readable doesn't mean outside your trust base. That's exactly the problem the link:https://github.com/epfl-dcsl/flashpoint[Flashpoint] research project at EPFL looks at: a small ISA extension to isolate that M-mode code and measure it into a TPM, demonstrated in QEMU and on an FPGA. Research, mind you. No shipping chip has that extension.
+Think of it as the building's caretaker. You can read the caretaker's whole job description, every line of it. But the caretaker still has keys to every flat. Readable doesn't mean outside your trust base. That's exactly the problem the link:https://github.com/epfl-dcsl/flashpoint[Flashpoint] research project at EPFL looks at: a small ISA extension to isolate that M-mode code and measure it into a link:https://en.wikipedia.org/wiki/Trusted_Platform_Module[TPM], demonstrated in QEMU and on an FPGA. Research, mind you. No shipping chip has that extension.
 
 So the caretaker is readable. What about everyone else in the building?
 
@@ -106,7 +106,7 @@ Where it was built from, though, is public. Per link:https://github.com/armbian/
 
 === The second core
 
-Here's where it got interesting. This chip has a second, small processor, a 32-bit RISC-V core, and Linux starts it through remoteproc:
+Here's where it got interesting. This chip has a second, small processor, a 32-bit RISC-V core, and Linux starts it through link:https://docs.kernel.org/staging/remoteproc.html[remoteproc]:
 
 [source,bash]
 ----
@@ -131,7 +131,7 @@ dpkg -S /lib/firmware/esos.elf
 strings /lib/firmware/esos.elf | grep -i 'rt-thread team'
 ----
 
-`file` says it's a 32-bit RISC-V ELF, not stripped. Its sha256 is `3b3ef5ba9b404c6500bfc0f7f1efc0cb7fdde818450b7beddac1c00f29898537`. It belongs to the `armbian-bsp-cli-bananapif3-current` package, and its strings say "Copyright by rt-thread team": a small real-time system, RT-Thread, running alongside Linux on the same chip.
+`file` says it's a 32-bit RISC-V ELF, not stripped. Its sha256 is `3b3ef5ba9b404c6500bfc0f7f1efc0cb7fdde818450b7beddac1c00f29898537`. It belongs to the `armbian-bsp-cli-bananapif3-current` package, and its strings say "Copyright by rt-thread team": a small real-time system, link:https://www.rt-thread.io/[RT-Thread], running alongside Linux on the same chip.
 
 So who built it? Not my distribution. Armbian's build doesn't compile `esos.elf`; it copies a prebuilt file from its own tree, added by link:https://github.com/armbian/build/commit/432435faa8[a commit dated 2024-06-25] titled "BananaPi F3: Add boot firmware blob `esos.elf`". The sha256 on board A matches the file that commit added. The link:https://github.com/armbian/build/blob/main/packages/blobs/riscv64/spacemit/README.txt[README next to it] says where new versions come from: another SpacemiT repository, as a ready-made binary.
 
@@ -189,9 +189,9 @@ Either way, you'd move this binary from "trust me" to "check me". (If you do, te
 
 Zoom out from my board, and the same lesson holds one floor further down. The RISC-V link:https://docs.riscv.org/reference/isa/v20260120/unpriv/unpriv-index.html[instruction set] is an open specification anyone can read and implement. But the core built on it? Depends.
 
-SiFive sells the link:https://www.sifive.com/cores/performance-p550[P550] as licensed IP: open ISA, closed core. CVA6, at OpenHW, publishes its RTL, the actual blueprints of the core, and the hypervisor extension has been in that RTL since link:https://github.com/openhwfoundation/cva6/releases/tag/v5.1.0[v5.1.0], even if trying it on an FPGA still goes through a closed vendor tool. I used to think an open ISA meant open hardware. It doesn't. Two different things.
+SiFive sells the link:https://www.sifive.com/cores/performance-p550[P550] as licensed IP: open ISA, closed core. CVA6, at OpenHW, publishes its link:https://en.wikipedia.org/wiki/Register-transfer_level[RTL], the actual blueprints of the core, and the hypervisor extension has been in that RTL since link:https://github.com/openhwfoundation/cva6/releases/tag/v5.1.0[v5.1.0], even if trying it on an FPGA still goes through a closed vendor tool. I used to think an open ISA meant open hardware. It doesn't. Two different things.
 
-On the SpacemiT K3, which announces H, AIA and an IOMMU, only 8 of its 16 cores have the H extension. link:https://missingno.tech[Julien Aubé] ran the commands on his K3 for me (thank you, Julien): on that one board, AIA is there and Linux sees no IOMMU.
+On the SpacemiT K3, which announces H, link:https://github.com/riscv/riscv-aia[AIA] and an link:https://en.wikipedia.org/wiki/Input%E2%80%93output_memory_management_unit[IOMMU], only 8 of its 16 cores have the H extension. link:https://missingno.tech[Julien Aubé] ran the commands on his K3 for me (thank you, Julien): on that one board, AIA is there and Linux sees no IOMMU.
 
 The software is following. In October, my colleagues showed Doom running on Xen on RISC-V: a prototype, and that demo was emulated, in QEMU on an x86 machine.
 
