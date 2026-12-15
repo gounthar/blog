@@ -22,7 +22,7 @@ excerpt: 'A CI agent should exist for one build, and then it should be gone. Ter
 image: assets/images/2026/12/17/00-header-hand-tools.jpg
 featured: false
 hidden: false
-draft: true
+draft: false
 ---
 
 They say that when your only tool is a hammer, everything looks like a nail. For about fifteen
@@ -57,7 +57,7 @@ gone. (Think mayfly, not houseplant.) https://developer.hashicorp.com/terraform/
 can't watch a Jenkins build queue, start agents when jobs pile up, and take them back to zero when
 the queue drains. That loop, from queue depth to running VMs and back, is what a Jenkins `Cloud`
 plugin does. https://en.wikipedia.org/wiki/Proxmox_Virtual_Environment[Proxmox] has two of those in the https://plugins.jenkins.io/[Jenkins update centre]. XCP-ng and https://xenproject.org/[Xen] have none: out
-of 2,139 plugins, the only `xcp` match is a Documentum plugin last released in 2016. (I got
+of about 2,140 plugins, the only `xcp` match is a Documentum plugin last released in 2016. (I got
 excited for about one second.)
 
 So I wrote one, the https://github.com/gounthar/xcpng-cloud-plugin[XCP-ng cloud plugin]. Let me
@@ -97,7 +97,7 @@ gone. (First come, first destroyed.)
 That loop clones a VM for every build, so the clone sits in the critical path of every single job.
 A slow clone means every build starts with a coffee break. (Some of you would call that a feature.)
 
-So how much does a clone actually cost? I measured it today on one host of the lab pool (hardware
+So how much does a clone actually cost? I measured it on 8 December on one host of the lab pool (hardware
 at the low end of what runs XCP-ng, so read the absolute times as this
 host's, not as a benchmark), cloning the 3 GiB
 golden image three times each way, back to back, on that host's local storage, a file-based `ext`
